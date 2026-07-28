@@ -2,13 +2,16 @@
 	import { onMount } from 'svelte';
 	import TournamentForm from '$lib/TournamentForm.svelte';
 	import TournamentTable from '$lib/TournamentTable.svelte';
+	import { loadPlayers } from '$lib/playerStorage';
 	import { loadTournaments, saveTournaments, generateTournamentId } from '$lib/tournamentStorage';
 
+	let players = $state([]);
 	let tournaments = $state([]);
 	let editingTournament = $state(null);
 	let showForm = $state(false);
 
 	onMount(() => {
+		players = loadPlayers();
 		tournaments = loadTournaments();
 	});
 
@@ -51,15 +54,30 @@
 		saveTournaments(tournaments);
 	}
 
-	function registerPlayer(tournament) {
-		const playerId = prompt('Enter player ID to register for this tournament:');
-		if (!playerId) return;
-		const updated = { ...tournament };
-		if (!updated.registeredPlayers.includes(playerId)) {
-			updated.registeredPlayers = [...updated.registeredPlayers, playerId];
-			tournaments = tournaments.map((item) => (item.id === updated.id ? updated : item));
-			saveTournaments(tournaments);
+	function registerPlayer(tournament, playerId) {
+		if (!players.length) {
+			return alert('Add players first before registering them for a tournament.');
 		}
+
+		const availablePlayers = players.filter((player) => !tournament.registeredPlayers.includes(player.id));
+		if (availablePlayers.length === 0) {
+			return alert('All available players are already registered for this tournament.');
+		}
+
+		const normalizedId = playerId?.trim();
+		if (!normalizedId) {
+			return alert('Select a player before clicking Add player.');
+		}
+
+		const selectedPlayer = availablePlayers.find((player) => player.id === normalizedId);
+		if (!selectedPlayer) {
+			return alert('Selected player is not available for this tournament.');
+		}
+
+		const updated = { ...tournament };
+		updated.registeredPlayers = [...updated.registeredPlayers, normalizedId];
+		tournaments = tournaments.map((item) => (item.id === updated.id ? updated : item));
+		saveTournaments(tournaments);
 	}
 </script>
 
@@ -77,7 +95,7 @@
 		<TournamentForm tournament={editingTournament} onSave={saveTournament} onCancel={closeForm} />
 	{/if}
 
-	<TournamentTable {tournaments} onEdit={openEditForm} onDelete={deleteTournament} onRegister={registerPlayer} />
+	<TournamentTable {tournaments} {players} onEdit={openEditForm} onDelete={deleteTournament} onRegister={registerPlayer} />
 </section>
 
 <style>

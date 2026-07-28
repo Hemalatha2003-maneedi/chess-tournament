@@ -1,5 +1,15 @@
 <script>
 	const { tournaments = [], players = [], onEdit, onDelete, onRegister } = $props();
+	let selectedPlayer = $state({});
+
+	function getAvailablePlayers(tournament) {
+		return players.filter((player) => !tournament.registeredPlayers.includes(player.id));
+	}
+
+	function getSelectedPlayerId(tournament) {
+		const available = getAvailablePlayers(tournament);
+		return selectedPlayer[tournament.id] ?? available[0]?.id;
+	}
 </script>
 
 <div class="table-shell">
@@ -20,7 +30,16 @@
 				<div>{tournament.registeredPlayers.length}</div>
 				<div class="row-actions">
 					<button onclick={() => onEdit(tournament)}>Edit</button>
-					<button class="secondary" onclick={() => onRegister(tournament)}>Add player</button>
+					{#if getAvailablePlayers(tournament).length > 0}
+						<select bind:value={selectedPlayer[tournament.id]} class="player-select">
+							{#each getAvailablePlayers(tournament) as player}
+								<option value={player.id}>{player.name} ({player.country})</option>
+							{/each}
+						</select>
+						<button class="secondary" onclick={() => onRegister(tournament, getSelectedPlayerId(tournament))}>Add player</button>
+					{:else}
+						<button class="secondary" disabled>No players left</button>
+					{/if}
 					<button class="danger" onclick={() => onDelete(tournament.id)}>Delete</button>
 				</div>
 			</div>
@@ -79,6 +98,15 @@
 
 	button.secondary {
 		background: #6b7280;
+	}
+
+	.player-select {
+		padding: 0.55rem 0.75rem;
+		border-radius: 999px;
+		border: 1px solid #d1d5db;
+		background: #f9fafb;
+		font-size: 0.9rem;
+		color: #111827;
 	}
 
 	button.danger {
